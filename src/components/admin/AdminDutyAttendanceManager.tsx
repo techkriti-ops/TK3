@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  BarChart3,
+  CalendarDays,
   Camera,
   CheckSquare,
   Download,
@@ -10,6 +24,7 @@ import {
   Search,
   Send,
   Square,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ACADEMIC_YEAR_OPTIONS, COURSE_OPTIONS, SEMESTER_OPTIONS } from "@/config/profile-options";
@@ -80,6 +95,105 @@ export function AdminDutyAttendanceManager({
   );
   const [sendingEmail, setSendingEmail] = useState(false);
   const [lastPreviewText, setLastPreviewText] = useState<string | null>(null);
+  const [analyticsCoordinator, setAnalyticsCoordinator] = useState("all");
+
+  const coordinatorChoices = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of rows) {
+      const key = r.email || r.fullName;
+      if (key && !map.has(key)) {
+        map.set(key, r.fullName ? `${r.fullName} (${r.email})` : key);
+      }
+    }
+    return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
+  }, [rows]);
+
+  const analyticsRows = useMemo(() => {
+    if (analyticsCoordinator === "all") return rows;
+    return rows.filter((r) => (r.email || r.fullName) === analyticsCoordinator);
+  }, [rows, analyticsCoordinator]);
+
+  const attendanceStats = useMemo(() => {
+    const todayKey = getKolkataDateKey(new Date().toISOString());
+    const coordSet = new Set<string>();
+    const dateSet = new Set<string>();
+    let todayCount = 0;
+    for (const r of analyticsRows) {
+      coordSet.add(r.email || r.fullName);
+      const dk = getKolkataDateKey(r.markedAt);
+      if (dk) dateSet.add(dk);
+      if (dk === todayKey) todayCount += 1;
+    }
+    return {
+      totalCheckins: analyticsRows.length,
+      uniqueCoordinators: coordSet.size,
+      activeDays: dateSet.size,
+      todayCount,
+    };
+  }, [analyticsRows]);
+
+  const dailyChartData = useMemo(() => {
+    const map = new Map<string, { date: string; checkins: number }>();
+    for (const r of analyticsRows) {
+      const dk = getKolkataDateKey(r.markedAt);
+      if (!dk) continue;
+      const cur = map.get(dk) ?? { date: dk, checkins: 0 };
+      cur.checkins += 1;
+      map.set(dk, cur);
+    }
+    return Array.from(map.values())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-14);
+  }, [analyticsRows]);
+
+  const deptChartData = useMemo(() => {
+    const COLORS = ["#38bdf8", "#818cf8", "#10b981", "#f59e0b", "#f43f5e", "#a855f7"];
+    const map = new Map<string, number>();
+    for (const r of analyticsRows) {
+      const dept = r.department || "Unassigned";
+      map.set(dept, (map.get(dept) ?? 0) + 1);
+    }
+    return Array.from(map.entries())
+      .map(([name, value], idx) => ({
+        name,
+        value,
+        color: COLORS[idx % COLORS.length] ?? "#38bdf8",
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [analyticsRows]);
+
+  const coordinatorLeaderboard = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        name: string;
+        email: string;
+        department: string;
+        days: Set<string>;
+        count: number;
+        latestAt: string;
+      }
+    >();
+    for (const r of rows) {
+      const key = r.email || r.fullName;
+      const existing = map.get(key) ?? {
+        key,
+        name: r.fullName || "Coordinator",
+        email: r.email || "",
+        department: r.department || "—",
+        days: new Set<string>(),
+        count: 0,
+        latestAt: r.markedAt,
+      };
+      const dk = getKolkataDateKey(r.markedAt);
+      if (dk) existing.days.add(dk);
+      existing.count += 1;
+      if (r.markedAt > existing.latestAt) existing.latestAt = r.markedAt;
+      map.set(key, existing);
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [rows]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -226,6 +340,175 @@ export function AdminDutyAttendanceManager({
           before duty attendance data can be listed.
         </div>
       )}
+
+      {/* Attendance Analytics Section */}
+      <Card className="border-border/80 bg-card shadow-xs">
+        <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="font-display flex items-center gap-2 text-base">
+              <BarChart3 className="h-4 w-4 text-primary" />
+              Coordinator Attendance Analytics (Day-by-Day)
+            </CardTitle>
+            <CardDescription>
+              Track overall or individual coordinator daily check-ins across all festival days.
+            </CardDescription>
+          </div>
+          <select
+            aria-label="Filter analytics by coordinator"
+            value={analyticsCoordinator}
+            onChange={(e) => setAnalyticsCoordinator(e.target.value)}
+            className="h-9 max-w-xs rounded-md border border-input bg-background px-3 text-xs font-medium"
+          >
+            <option value="all">Overall (All Coordinators)</option>
+            {coordinatorChoices.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-border/80 bg-background/60 p-3.5">
+              <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                Total Check-ins
+              </p>
+              <p className="font-display mb-0 mt-1 text-2xl font-bold">
+                {attendanceStats.totalCheckins}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border/80 bg-background/60 p-3.5">
+              <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                Unique Coordinators
+              </p>
+              <p className="font-display mb-0 mt-1 flex items-center gap-1.5 text-2xl font-bold text-primary">
+                <Users className="h-4 w-4" />
+                {attendanceStats.uniqueCoordinators}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border/80 bg-background/60 p-3.5">
+              <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                Active Duty Days
+              </p>
+              <p className="font-display mb-0 mt-1 flex items-center gap-1.5 text-2xl font-bold text-emerald-500">
+                <CalendarDays className="h-4 w-4" />
+                {attendanceStats.activeDays}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border/80 bg-background/60 p-3.5">
+              <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                Today&apos;s Check-ins (IST)
+              </p>
+              <p className="font-display mb-0 mt-1 text-2xl font-bold text-sky-500">
+                {attendanceStats.todayCount}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="rounded-xl border border-border/80 bg-background/40 p-3.5 lg:col-span-2">
+              <p className="mb-2 text-xs font-semibold text-foreground">
+                Daily Attendance Trend (Last 14 Active Days)
+              </p>
+              <div className="h-52">
+                {dailyChartData.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                    No attendance records yet.
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={dailyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar
+                        dataKey="checkins"
+                        name="Check-ins"
+                        fill="#38bdf8"
+                        radius={[6, 6, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/80 bg-background/40 p-3.5">
+              <p className="mb-2 text-xs font-semibold text-foreground">Department Breakdown</p>
+              <div className="h-52">
+                {deptChartData.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                    No department data yet.
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={deptChartData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={40}
+                        outerRadius={68}
+                        paddingAngle={3}
+                      >
+                        {deptChartData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {coordinatorLeaderboard.length > 0 && (
+            <div className="overflow-x-auto rounded-xl border border-border/80">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-muted/60 text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="p-2.5">Coordinator</th>
+                    <th className="p-2.5">Department</th>
+                    <th className="p-2.5">Days Present</th>
+                    <th className="p-2.5">Total Check-ins</th>
+                    <th className="p-2.5">Latest Check-in (IST)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {coordinatorLeaderboard.slice(0, 12).map((c) => (
+                    <tr
+                      key={c.key}
+                      onClick={() =>
+                        setAnalyticsCoordinator((prev) => (prev === c.key ? "all" : c.key))
+                      }
+                      className={`cursor-pointer border-t border-border/60 transition hover:bg-muted/40 ${
+                        analyticsCoordinator === c.key ? "bg-primary/10" : ""
+                      }`}
+                    >
+                      <td className="p-2.5 font-medium text-foreground">
+                        {c.name}
+                        {c.email && (
+                          <span className="block text-[10px] text-muted-foreground">{c.email}</span>
+                        )}
+                      </td>
+                      <td className="p-2.5 text-muted-foreground">{c.department}</td>
+                      <td className="p-2.5 font-semibold tabular-nums">{c.days.size}</td>
+                      <td className="p-2.5 font-semibold tabular-nums text-primary">{c.count}</td>
+                      <td className="p-2.5 text-muted-foreground">
+                        {formatKolkataDateTime(c.latestAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Filter Bar */}
       <Card className="border-border/80 bg-card shadow-xs">

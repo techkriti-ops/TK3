@@ -569,10 +569,21 @@ export function Hero3({ settings, events = [] }: Hero3Props) {
         )}
       </div>
 
-      <ChevronDown
-        aria-hidden="true"
-        className="hero-scroll-chevron pointer-events-none absolute bottom-4 left-1/2 h-6 w-6 -translate-x-1/2 animate-bounce text-muted-foreground"
-      />
+      <button
+        type="button"
+        onClick={() => {
+          const next = sectionRef.current?.nextElementSibling;
+          if (next instanceof HTMLElement) {
+            next.scrollIntoView({ behavior: "smooth" });
+          } else {
+            window.scrollBy({ top: window.innerHeight * 0.85, behavior: "smooth" });
+          }
+        }}
+        aria-label="Scroll to next section"
+        className="hero-scroll-chevron absolute bottom-4 left-1/2 z-20 inline-flex h-10 w-10 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-primary/35 bg-card/75 text-primary shadow-md backdrop-blur-sm transition hover:scale-110 hover:bg-primary hover:text-primary-foreground animate-bounce"
+      >
+        <ChevronDown aria-hidden="true" className="h-5 w-5" />
+      </button>
     </section>
   );
 }

@@ -87,7 +87,7 @@ export function NoticeMarqueeRibbon({ fallbackText }: { fallbackText?: string | 
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl border border-primary/35 bg-card p-6 text-left shadow-2xl"
+              className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-primary/35 bg-card p-5 text-left shadow-2xl sm:p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -109,11 +109,23 @@ export function NoticeMarqueeRibbon({ fallbackText }: { fallbackText?: string | 
                 {selectedNotice.title}
               </h3>
               {selectedNotice.imageUrl && (
-                <img
-                  src={selectedNotice.imageUrl}
-                  alt={selectedNotice.title}
-                  className="mt-3 max-h-56 w-full rounded-xl border border-border object-cover"
-                />
+                <div className="mt-3 space-y-1.5">
+                  <img
+                    src={selectedNotice.imageUrl}
+                    alt={selectedNotice.title}
+                    className="max-h-[62dvh] w-full rounded-xl border border-border bg-black/15 object-contain"
+                  />
+                  <div className="text-right">
+                    <a
+                      href={selectedNotice.imageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                    >
+                      Open full image <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
               )}
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                 {selectedNotice.body}
