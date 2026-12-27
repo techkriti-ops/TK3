@@ -1,21 +1,49 @@
 import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, Mail, Megaphone, Send } from "lucide-react";
+import { Bell, Mail, Megaphone, Pencil, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createAnnouncementAdmin,
+  deleteAnnouncementAdmin,
   listAnnouncementsAndNotificationsAdmin,
   sendNotificationBroadcastAdmin,
   sendTestEmailAdmin,
+  updateAnnouncementAdmin,
 } from "@/lib/admin-ops.functions";
 import { formatKolkataDateTime } from "@/lib/date-utils";
 import { MigrationSetupBanner } from "@/components/admin/MigrationSetupBanner";
+import { PublicAssetUploader } from "@/components/admin/PublicAssetUploader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+function encodeNoticeBody(body: string, imageUrl: string | null): string {
+  const clean = body.trim();
+  if (!imageUrl) return clean;
+  return `${clean}\n\n[notice-image:${imageUrl}]`;
+}
+
+function decodeNoticeBody(raw: string): { text: string; imageUrl: string | null } {
+  const match = raw.match(/\n*\[notice-image:(https?:\/\/[^\]]+)\]\s*$/i);
+  if (!match) return { text: raw, imageUrl: null };
+  return {
+    text: raw.slice(0, match.index ?? raw.length).trim(),
+    imageUrl: match[1] ?? null,
+  };
+}
 
 interface AnnouncementRow {
   id: string;
@@ -38,8 +66,11 @@ interface NotificationRow {
 }
 
 export function NotificationsManager() {
+  const queryClient = useQueryClient();
   const listFn = useServerFn(listAnnouncementsAndNotificationsAdmin);
   const createAnnFn = useServerFn(createAnnouncementAdmin);
+  const updateAnnFn = useServerFn(updateAnnouncementAdmin);
+  const deleteAnnFn = useServerFn(deleteAnnouncementAdmin);
   const broadcastFn = useServerFn(sendNotificationBroadcastAdmin);
   const testEmailFn = useServerFn(sendTestEmailAdmin);
 
@@ -54,8 +85,20 @@ export function NotificationsManager() {
 
   const [annTitle, setAnnTitle] = useState("");
   const [annBody, setAnnBody] = useState("");
+  const [annImageUrl, setAnnImageUrl] = useState<string | null>(null);
   const [annAudience, setAnnAudience] = useState<"all" | "paid">("all");
   const [savingAnn, setSavingAnn] = useState(false);
+
+  const [editingAnn, setEditingAnn] = useState<{
+    id: string;
+    title: string;
+    body: string;
+    imageUrl: string | null;
+    audience: "all" | "paid";
+    isActive: boolean;
+  } | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -83,13 +126,17 @@ export function NotificationsManager() {
     void load();
   }, [load]);
 
+  const syncPublicAnnouncements = () => {
+    void queryClient.invalidateQueries({ queryKey: ["public", "announcements"] });
+  };
+
   const publishAnnouncement = async () => {
     setSavingAnn(true);
     try {
       const res = await createAnnFn({
         data: {
           title: annTitle,
-          body: annBody,
+          body: encodeNoticeBody(annBody, annImageUrl),
           audience: annAudience,
           isActive: true,
         },
@@ -101,11 +148,59 @@ export function NotificationsManager() {
       toast.success(res.message);
       setAnnTitle("");
       setAnnBody("");
+      setAnnImageUrl(null);
+      syncPublicAnnouncements();
       await load();
     } catch {
       toast.error("Could not publish announcement.");
     } finally {
       setSavingAnn(false);
+    }
+  };
+
+  const saveEditAnnouncement = async () => {
+    if (!editingAnn) return;
+    setSavingEdit(true);
+    try {
+      const res = await updateAnnFn({
+        data: {
+          id: editingAnn.id,
+          title: editingAnn.title,
+          body: encodeNoticeBody(editingAnn.body, editingAnn.imageUrl),
+          audience: editingAnn.audience,
+          isActive: editingAnn.isActive,
+        },
+      });
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.success(res.message);
+      setEditingAnn(null);
+      syncPublicAnnouncements();
+      await load();
+    } catch {
+      toast.error("Could not update announcement.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const removeAnnouncement = async (id: string) => {
+    setDeletingId(id);
+    try {
+      const res = await deleteAnnFn({ data: { id } });
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.success(res.message);
+      syncPublicAnnouncements();
+      await load();
+    } catch {
+      toast.error("Could not delete announcement.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -255,6 +350,13 @@ export function NotificationsManager() {
                 placeholder="Please carry your college ID card and digital QR pass."
               />
             </div>
+            <PublicAssetUploader
+              folder="site"
+              value={annImageUrl}
+              label="Notice Image / Poster (Optional)"
+              helper="Shown inside the Notice popup on the main website"
+              onChange={setAnnImageUrl}
+            />
             <Button
               type="button"
               onClick={() => void publishAnnouncement()}
@@ -336,20 +438,71 @@ export function NotificationsManager() {
               <p className="mb-0 text-sm text-muted-foreground">No announcements yet.</p>
             ) : (
               <ul className="space-y-3">
-                {announcements.map((a) => (
-                  <li key={a.id} className="rounded-xl border border-border p-3 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">{a.title}</span>
-                      <Badge variant="outline" className="text-[10px] capitalize">
-                        {a.audience}
-                      </Badge>
-                    </div>
-                    <p className="mb-1 mt-1 text-xs text-muted-foreground">{a.body}</p>
-                    <p className="mb-0 text-[11px] text-muted-foreground">
-                      {formatKolkataDateTime(a.created_at)}
-                    </p>
-                  </li>
-                ))}
+                {announcements.map((a) => {
+                  const decoded = decodeNoticeBody(a.body);
+                  return (
+                    <li key={a.id} className="rounded-xl border border-border p-3 text-sm">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold">{a.title}</span>
+                            <Badge variant="outline" className="text-[10px] capitalize">
+                              {a.audience}
+                            </Badge>
+                            {!a.is_active && (
+                              <Badge variant="secondary" className="text-[10px]">
+                                Hidden
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Edit ${a.title}`}
+                            className="h-7 w-7"
+                            onClick={() =>
+                              setEditingAnn({
+                                id: a.id,
+                                title: a.title,
+                                body: decoded.text,
+                                imageUrl: decoded.imageUrl,
+                                audience: a.audience === "paid" ? "paid" : "all",
+                                isActive: a.is_active,
+                              })
+                            }
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Delete ${a.title}`}
+                            disabled={deletingId === a.id}
+                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            onClick={() => void removeAnnouncement(a.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                      {decoded.imageUrl && (
+                        <img
+                          src={decoded.imageUrl}
+                          alt={a.title}
+                          className="mt-2 max-h-28 rounded-lg border border-border object-cover"
+                        />
+                      )}
+                      <p className="mb-1 mt-1 text-xs text-muted-foreground">{decoded.text}</p>
+                      <p className="mb-0 text-[11px] text-muted-foreground">
+                        {formatKolkataDateTime(a.created_at)}
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </CardContent>
@@ -387,6 +540,74 @@ export function NotificationsManager() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={Boolean(editingAnn)} onOpenChange={(o) => !o && setEditingAnn(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Announcement</DialogTitle>
+            <DialogDescription>
+              Updates sync immediately to the homepage Notice Marquee Ribbon and student dashboards.
+            </DialogDescription>
+          </DialogHeader>
+          {editingAnn && (
+            <div className="space-y-3">
+              <div>
+                <Label>Title</Label>
+                <Input
+                  value={editingAnn.title}
+                  onChange={(e) => setEditingAnn((p) => (p ? { ...p, title: e.target.value } : p))}
+                />
+              </div>
+              <div>
+                <Label>Audience</Label>
+                <select
+                  value={editingAnn.audience}
+                  onChange={(e) =>
+                    setEditingAnn((p) =>
+                      p ? { ...p, audience: e.target.value as "all" | "paid" } : p,
+                    )
+                  }
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="all">All signed-in participants</option>
+                  <option value="paid">Paid pass holders only</option>
+                </select>
+              </div>
+              <div>
+                <Label>Message</Label>
+                <Textarea
+                  rows={3}
+                  value={editingAnn.body}
+                  onChange={(e) => setEditingAnn((p) => (p ? { ...p, body: e.target.value } : p))}
+                />
+              </div>
+              <PublicAssetUploader
+                folder="site"
+                value={editingAnn.imageUrl}
+                label="Notice Image / Poster (Optional)"
+                onChange={(url) => setEditingAnn((p) => (p ? { ...p, imageUrl: url } : p))}
+              />
+              <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2">
+                <Label className="text-xs">Visible on website &amp; dashboards</Label>
+                <Switch
+                  checked={editingAnn.isActive}
+                  onCheckedChange={(checked) =>
+                    setEditingAnn((p) => (p ? { ...p, isActive: checked } : p))
+                  }
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEditingAnn(null)}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={savingEdit} onClick={() => void saveEditAnnouncement()}>
+              {savingEdit ? "Saving…" : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

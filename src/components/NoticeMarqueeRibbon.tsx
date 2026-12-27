@@ -9,6 +9,7 @@ interface NoticeItem {
   id: string;
   title: string;
   body: string;
+  imageUrl?: string | null;
   severity: string;
 }
 
@@ -107,6 +108,13 @@ export function NoticeMarqueeRibbon({ fallbackText }: { fallbackText?: string | 
               <h3 className="font-display mt-3 text-lg font-bold text-foreground">
                 {selectedNotice.title}
               </h3>
+              {selectedNotice.imageUrl && (
+                <img
+                  src={selectedNotice.imageUrl}
+                  alt={selectedNotice.title}
+                  className="mt-3 max-h-56 w-full rounded-xl border border-border object-cover"
+                />
+              )}
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                 {selectedNotice.body}
               </p>

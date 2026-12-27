@@ -719,7 +719,73 @@ export const createAnnouncementAdmin = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (error) return { ok: false as const, message: error.message };
+    const { invalidate } = await import("@/lib/cache.server");
+    await invalidate("tk:v1:catalog:*");
     return { ok: true as const, message: "Announcement published." };
+  });
+
+const updateAnnouncementSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().trim().min(2).max(160),
+  body: z.string().trim().min(2).max(2000),
+  audience: z.enum(["all", "paid"]),
+  isActive: z.boolean(),
+});
+
+export const updateAnnouncementAdmin = createServerFn({ method: "POST" })
+  .middleware([attachAdminAuth, requireAdminAuth])
+  .inputValidator((raw: unknown) => updateAnnouncementSchema.safeParse(raw))
+  .handler(async ({ data, context }) => {
+    assertAdminPermission(context.permissions, "announcements.manage");
+    if (!data.success) {
+      return {
+        ok: false as const,
+        message: data.error.issues[0]?.message ?? "Invalid announcement update.",
+      };
+    }
+    const v = data.data;
+    const rawAnnDb = context.supabaseAdmin as unknown as {
+      from: (t: string) => {
+        update: (vals: Record<string, unknown>) => {
+          eq: (col: string, val: unknown) => Promise<{ error: { message: string } | null }>;
+        };
+      };
+    };
+    const { error } = await rawAnnDb
+      .from("announcements")
+      .update({
+        title: v.title,
+        body: v.body,
+        audience: v.audience,
+        is_active: v.isActive,
+      })
+      .eq("id", v.id);
+    if (error) return { ok: false as const, message: error.message };
+    const { invalidate } = await import("@/lib/cache.server");
+    await invalidate("tk:v1:catalog:*");
+    return { ok: true as const, message: "Announcement updated & synced." };
+  });
+
+export const deleteAnnouncementAdmin = createServerFn({ method: "POST" })
+  .middleware([attachAdminAuth, requireAdminAuth])
+  .inputValidator((raw: unknown) => z.object({ id: z.string().uuid() }).safeParse(raw))
+  .handler(async ({ data, context }) => {
+    assertAdminPermission(context.permissions, "announcements.manage");
+    if (!data.success) {
+      return { ok: false as const, message: "Invalid announcement ID." };
+    }
+    const rawAnnDb = context.supabaseAdmin as unknown as {
+      from: (t: string) => {
+        delete: () => {
+          eq: (col: string, val: unknown) => Promise<{ error: { message: string } | null }>;
+        };
+      };
+    };
+    const { error } = await rawAnnDb.from("announcements").delete().eq("id", data.data.id);
+    if (error) return { ok: false as const, message: error.message };
+    const { invalidate } = await import("@/lib/cache.server");
+    await invalidate("tk:v1:catalog:*");
+    return { ok: true as const, message: "Announcement deleted & synced." };
   });
 
 export const sendNotificationBroadcastAdmin = createServerFn({ method: "POST" })

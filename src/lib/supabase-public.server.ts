@@ -340,8 +340,18 @@ export interface PublicAnnouncement {
   id: string;
   title: string;
   body: string;
+  imageUrl: string | null;
   severity: string;
   createdAt: string;
+}
+
+function decodeNoticeBodyForPublic(raw: string): { text: string; imageUrl: string | null } {
+  const match = raw.match(/\n*\[notice-image:(https?:\/\/[^\]]+)\]\s*$/i);
+  if (!match) return { text: raw, imageUrl: null };
+  return {
+    text: raw.slice(0, match.index ?? raw.length).trim(),
+    imageUrl: match[1] ?? null,
+  };
 }
 
 export async function fetchPublicAnnouncementsCached(): Promise<PublicAnnouncement[]> {
@@ -353,18 +363,22 @@ export async function fetchPublicAnnouncementsCached(): Promise<PublicAnnounceme
       if (!db) return [];
       const { data, error } = await db
         .from("announcements")
-        .select("id, title, body, severity, created_at")
+        .select("id, title, body, audience, is_active, created_at")
         .eq("is_active", true)
         .order("created_at", { ascending: false })
         .limit(10);
       if (error || !Array.isArray(data)) return [];
-      return data.map((row) => ({
-        id: String(row["id"] ?? ""),
-        title: String(row["title"] ?? ""),
-        body: String(row["body"] ?? ""),
-        severity: String(row["severity"] ?? "info"),
-        createdAt: String(row["created_at"] ?? ""),
-      }));
+      return data.map((row) => {
+        const decoded = decodeNoticeBodyForPublic(String(row["body"] ?? ""));
+        return {
+          id: String(row["id"] ?? ""),
+          title: String(row["title"] ?? ""),
+          body: decoded.text,
+          imageUrl: decoded.imageUrl,
+          severity: String(row["audience"] ?? "all"),
+          createdAt: String(row["created_at"] ?? ""),
+        };
+      });
     },
     { useEdgeCacheApi: true, staleWhileRevalidateSeconds: 120 },
   );
