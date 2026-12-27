@@ -3,6 +3,7 @@ import {
   getEventBySlug,
   getEventDepartments,
   getFaqs,
+  getPublicAnnouncements,
   getPublicTeamMembers,
   getPublishedEvents,
   getSiteSettings,
@@ -99,6 +100,21 @@ export function useFaqs() {
   return useQuery(faqsQueryOptions());
 }
 
+export const publicAnnouncementsQueryOptions = () =>
+  queryOptions({
+    queryKey: ["public", "announcements"],
+    queryFn: () => getPublicAnnouncements(),
+    staleTime: 60_000,
+    gcTime: CLIENT_GC_MS,
+    refetchOnWindowFocus: false,
+    retry: defaultCatalogRetry,
+    retryDelay: defaultRetryDelay,
+  });
+
 export function useTeamMembers() {
   return useQuery(teamMembersQueryOptions());
+}
+
+export function usePublicAnnouncements() {
+  return useQuery(publicAnnouncementsQueryOptions());
 }

@@ -33,26 +33,6 @@ export function resolveMotionMode(signals: MotionEnvironmentSignals): MotionMode
     return "lite";
   }
 
-  if (
-    typeof signals.hardwareConcurrency === "number" &&
-    signals.hardwareConcurrency > 0 &&
-    signals.hardwareConcurrency <= 4
-  ) {
-    return "lite";
-  }
-
-  if (
-    typeof signals.deviceMemory === "number" &&
-    signals.deviceMemory > 0 &&
-    signals.deviceMemory <= 4
-  ) {
-    return "lite";
-  }
-
-  if (signals.lowFpsDetected) {
-    return "lite";
-  }
-
   return "full";
 }
 

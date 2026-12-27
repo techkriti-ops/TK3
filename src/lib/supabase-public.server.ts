@@ -335,3 +335,37 @@ export function getPublicCatalogCacheStats() {
     hits: m.hits,
   };
 }
+
+export interface PublicAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  severity: string;
+  createdAt: string;
+}
+
+export async function fetchPublicAnnouncementsCached(): Promise<PublicAnnouncement[]> {
+  return cached(
+    buildCacheKey("catalog", "announcements_active"),
+    60,
+    async () => {
+      const db = getPublicAnonSupabase();
+      if (!db) return [];
+      const { data, error } = await db
+        .from("announcements")
+        .select("id, title, body, severity, created_at")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error || !Array.isArray(data)) return [];
+      return data.map((row) => ({
+        id: String(row["id"] ?? ""),
+        title: String(row["title"] ?? ""),
+        body: String(row["body"] ?? ""),
+        severity: String(row["severity"] ?? "info"),
+        createdAt: String(row["created_at"] ?? ""),
+      }));
+    },
+    { useEdgeCacheApi: true, staleWhileRevalidateSeconds: 120 },
+  );
+}

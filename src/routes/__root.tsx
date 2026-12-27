@@ -17,6 +17,7 @@ import { isStaleChunkError, tryReloadForStaleChunk } from "../lib/chunk-recovery
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteNav } from "@/components/SiteNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { LaunchPosterModal } from "@/components/LaunchPosterModal";
 import { Toaster } from "@/components/ui/sonner";
 import { MotionProvider } from "@/lib/motion/MotionProvider";
 import { JsonLd } from "@/components/JsonLd";
@@ -263,6 +264,7 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname }).toLowerCase();
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const isDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isAuthPage = pathname === "/auth" || pathname.startsWith("/auth/");
   const isPrivateWorkspace = isAdmin || isDashboard;
   const { theme: siteTheme } = useSiteTheme();
 
@@ -296,9 +298,10 @@ function RootComponent() {
             </main>
           )}
         </div>
-        {!isAdmin && <SiteFooter />}
+        {!isAdmin && !isAuthPage && <SiteFooter />}
       </MotionProvider>
 
+      {!isAdmin && <LaunchPosterModal />}
       {!isPrivateWorkspace && <DeferredCampusEntrance />}
 
       <Toaster richColors position="top-center" />

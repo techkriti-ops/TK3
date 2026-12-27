@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CountdownTimer from "@/components/CountdownTimer";
+import { NoticeMarqueeRibbon } from "@/components/NoticeMarqueeRibbon";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { LetterGridText } from "@/components/motion/LetterGridText";
 import {
@@ -463,6 +464,7 @@ export function Hero3({ settings, events = [] }: Hero3Props) {
 
         {settings?.eventStart && (
           <div className="mt-6 w-full sm:mt-8">
+            <NoticeMarqueeRibbon fallbackText={settings.announcement} />
             <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.24em] text-muted-foreground sm:mb-3 sm:text-xs sm:tracking-[0.28em]">
               Fest begins in
             </p>
