@@ -669,7 +669,7 @@ export const listAnnouncementsAndNotificationsAdmin = createServerFn({ method: "
     const [annRes, notifRes] = await Promise.all([
       db
         .from("announcements")
-        .select("id, title, body, audience, is_active, expires_at, created_at")
+        .select("id, title, body, audience, status, expires_at, created_at")
         .order("created_at", { ascending: false })
         .limit(50),
       db
@@ -688,7 +688,10 @@ export const listAnnouncementsAndNotificationsAdmin = createServerFn({ method: "
       emailProviderConfigured: Boolean(getServerEnv("RESEND_API_KEY")),
       canSeeEmailSecretDetails: allowEmailSecrets,
       canTestEmail: allowEmailSecrets,
-      announcements: annRes.data ?? [],
+      announcements: ((annRes.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+        ...row,
+        is_active: String(row["status"] ?? "published") === "published",
+      })),
       notifications: notifRes.data ?? [],
     };
   });
@@ -712,7 +715,7 @@ export const createAnnouncementAdmin = createServerFn({ method: "POST" })
         body: v.body,
         audience: v.audience,
         event_id: v.eventId ?? null,
-        is_active: v.isActive,
+        status: v.isActive ? "published" : "draft",
         expires_at: v.expiresAt ?? null,
         created_by: context.adminUserId,
       })
@@ -757,7 +760,7 @@ export const updateAnnouncementAdmin = createServerFn({ method: "POST" })
         title: v.title,
         body: v.body,
         audience: v.audience,
-        is_active: v.isActive,
+        status: v.isActive ? "published" : "draft",
       })
       .eq("id", v.id);
     if (error) return { ok: false as const, message: error.message };

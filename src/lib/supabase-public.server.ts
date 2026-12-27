@@ -363,8 +363,8 @@ export async function fetchPublicAnnouncementsCached(): Promise<PublicAnnounceme
       if (!db) return [];
       const { data, error } = await db
         .from("announcements")
-        .select("id, title, body, audience, is_active, created_at")
-        .eq("is_active", true)
+        .select("id, title, body, audience, status, created_at")
+        .eq("status", "published")
         .order("created_at", { ascending: false })
         .limit(10);
       if (error || !Array.isArray(data)) return [];
