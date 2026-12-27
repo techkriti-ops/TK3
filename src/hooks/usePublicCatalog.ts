@@ -104,9 +104,9 @@ export const publicAnnouncementsQueryOptions = () =>
   queryOptions({
     queryKey: ["public", "announcements"],
     queryFn: () => getPublicAnnouncements(),
-    staleTime: 60_000,
+    staleTime: 15_000,
     gcTime: CLIENT_GC_MS,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
     retry: defaultCatalogRetry,
     retryDelay: defaultRetryDelay,
   });

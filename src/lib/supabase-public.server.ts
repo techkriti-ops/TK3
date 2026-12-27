@@ -354,17 +354,30 @@ function decodeNoticeBodyForPublic(raw: string): { text: string; imageUrl: strin
   };
 }
 
+function getPublicAnnouncementsServerClient(): SupabaseClient {
+  const supabaseUrl = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+  const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (supabaseUrl && serviceKey) {
+    return createClient(supabaseUrl, serviceKey, {
+      db: { timeout: DB_FETCH_TIMEOUT_MS, retry: false },
+      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return getPublicAnonSupabase();
+}
+
 export async function fetchPublicAnnouncementsCached(): Promise<PublicAnnouncement[]> {
   return cached(
     buildCacheKey("catalog", "announcements_active"),
-    60,
+    15,
     async () => {
-      const db = getPublicAnonSupabase();
+      const db = getPublicAnnouncementsServerClient();
       if (!db) return [];
       const { data, error } = await db
         .from("announcements")
         .select("id, title, body, audience, status, created_at")
         .eq("status", "published")
+        .eq("audience", "all")
         .order("created_at", { ascending: false })
         .limit(10);
       if (error || !Array.isArray(data)) return [];
@@ -380,6 +393,6 @@ export async function fetchPublicAnnouncementsCached(): Promise<PublicAnnounceme
         };
       });
     },
-    { useEdgeCacheApi: true, staleWhileRevalidateSeconds: 120 },
+    { useEdgeCacheApi: false, staleWhileRevalidateSeconds: 15 },
   );
 }

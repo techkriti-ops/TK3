@@ -93,7 +93,7 @@ export const getPublicTeamMembers = createServerFn({ method: "GET" }).handler(
 );
 
 export const getPublicAnnouncements = createServerFn({ method: "GET" }).handler(async () => {
-  await applyPublicCacheControlHeaderIfServerFn(60, 120);
+  await applyPublicCacheControlHeaderIfServerFn(10, 20);
   const { fetchPublicAnnouncementsCached } = await import("@/lib/supabase-public.server");
   return await fetchPublicAnnouncementsCached();
 });
