@@ -316,9 +316,23 @@ export const siteSettingsFormSchema = z
     contactPhone: z
       .string()
       .trim()
-      .refine((v) => v === "" || (CONTACT_PHONE_RE.test(v) && !hasDisallowedChars(v, false)), {
-        message: "Enter a valid contact phone number.",
-      }),
+      .refine(
+        (v) => {
+          if (v === "") return true;
+          const parts = v
+            .split(/[/,]/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+          return (
+            parts.length >= 1 &&
+            parts.length <= 2 &&
+            parts.every((p) => CONTACT_PHONE_RE.test(p) && !hasDisallowedChars(p, false))
+          );
+        },
+        {
+          message: "Enter 1 or 2 valid contact phone numbers (separated by /).",
+        },
+      ),
     contactEmail: z
       .string()
       .trim()

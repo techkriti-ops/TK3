@@ -28,12 +28,12 @@ interface LeadershipCoordinatorsSectionProps {
 }
 
 const OFFICIAL_COMMITTEE_ORDER = [
+  "Tech and Support Team",
   "Hospitality",
   "PR and Marketing",
   "Registration",
   "Logistics and Ambience",
   "Creative and Cultural",
-  "Tech and Support Team",
 ];
 
 function getInitials(name: string): string {
@@ -893,7 +893,14 @@ export function LeadershipCoordinatorsSection({
                       updated shortly from the Super Admin portal.
                     </p>
                   ) : (
-                    <div className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-6 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-12 sm:gap-y-12">
+                    <div
+                      className={cn(
+                        "justify-items-center gap-x-4 gap-y-6 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-10 sm:gap-y-12",
+                        activeCommittee.items.length === 1
+                          ? "flex justify-center"
+                          : "grid grid-cols-2",
+                      )}
+                    >
                       {activeCommittee.items.map((member, idx) => (
                         <CoinFlipMedallion
                           key={member.id}

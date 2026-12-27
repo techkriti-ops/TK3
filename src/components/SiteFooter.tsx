@@ -1,5 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Instagram, Linkedin, Mail, MapPin, Phone, Youtube, Globe } from "lucide-react";
+import {
+  Instagram,
+  Linkedin,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Youtube,
+  Globe,
+} from "lucide-react";
 import { useSiteSettings } from "@/hooks/usePublicCatalog";
 import { DEFAULT_ASCII_SITE_NAME, DEFAULT_LOGO_PATH, formatSiteDateRange } from "@/lib/date-utils";
 import { safeExternalHref, safeMailtoHref, safeTelHref } from "@/lib/media";
@@ -105,6 +114,16 @@ export function SiteFooter() {
                 Gallery
               </Link>
             </li>
+            <li>
+              <Link to="/privacy" className="hover:text-foreground">
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link to="/terms" className="hover:text-foreground">
+                Terms &amp; Rules
+              </Link>
+            </li>
           </ul>
         </div>
         <div>
@@ -123,11 +142,36 @@ export function SiteFooter() {
                   </a>
                 </li>
               )}
-              {settings?.contactPhone && (
+              {settings?.contactPhone &&
+                settings.contactPhone
+                  .split(/[/,]/)
+                  .map((num) => num.trim())
+                  .filter(Boolean)
+                  .map((num, i) => (
+                    <li key={`${num}-${i}`} className="flex gap-2">
+                      <Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <a href={safeTelHref(num)} className="hover:text-foreground">
+                        {num}
+                      </a>
+                    </li>
+                  ))}
+              {settings?.whatsapp && (
                 <li className="flex gap-2">
-                  <Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <a href={safeTelHref(settings.contactPhone)} className="hover:text-foreground">
-                    {settings.contactPhone}
+                  <MessageCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500"
+                    aria-hidden="true"
+                  />
+                  <a
+                    href={
+                      settings.whatsapp.startsWith("https://")
+                        ? safeExternalHref(settings.whatsapp)
+                        : `https://wa.me/${settings.whatsapp.replace(/[^\d]/g, "")}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground"
+                  >
+                    WhatsApp: {settings.whatsapp}
                   </a>
                 </li>
               )}

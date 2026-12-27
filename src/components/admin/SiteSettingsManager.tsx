@@ -697,7 +697,7 @@ export function SiteSettingsManager({ onChanged }: { onChanged?: () => void }) {
       {/* Contact & Social */}
       <section className="space-y-4 rounded-lg border border-border bg-card p-5">
         <h3 className="font-display text-lg font-semibold">Contact &amp; Social Links</h3>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Label htmlFor="set-email">Contact email</Label>
             <Input
@@ -709,19 +709,41 @@ export function SiteSettingsManager({ onChanged }: { onChanged?: () => void }) {
             />
           </div>
           <div>
-            <Label htmlFor="set-phone">Contact phone</Label>
+            <Label htmlFor="set-phone-1">Primary contact phone</Label>
             <Input
-              id="set-phone"
+              id="set-phone-1"
               maxLength={20}
-              value={draft.contactPhone}
-              onChange={(e) => setDraft((p) => (p ? { ...p, contactPhone: e.target.value } : p))}
+              placeholder="+91 98765 43210"
+              value={(draft.contactPhone.split(/[/,]/)[0] ?? "").trim()}
+              onChange={(e) => {
+                const p1 = e.target.value;
+                const p2 = (draft.contactPhone.split(/[/,]/)[1] ?? "").trim();
+                const combined = p2 ? `${p1.trim()} / ${p2}` : p1;
+                setDraft((p) => (p ? { ...p, contactPhone: combined } : p));
+              }}
             />
           </div>
           <div>
-            <Label htmlFor="set-wa">WhatsApp info</Label>
+            <Label htmlFor="set-phone-2">Secondary contact phone</Label>
+            <Input
+              id="set-phone-2"
+              maxLength={20}
+              placeholder="+91 91234 56789 (optional)"
+              value={(draft.contactPhone.split(/[/,]/)[1] ?? "").trim()}
+              onChange={(e) => {
+                const p1 = (draft.contactPhone.split(/[/,]/)[0] ?? "").trim();
+                const p2 = e.target.value.trim();
+                const combined = p2 ? (p1 ? `${p1} / ${p2}` : p2) : p1;
+                setDraft((p) => (p ? { ...p, contactPhone: combined } : p));
+              }}
+            />
+          </div>
+          <div>
+            <Label htmlFor="set-wa">WhatsApp number / link</Label>
             <Input
               id="set-wa"
               maxLength={200}
+              placeholder="+91 98765 43210 or https://wa.me/..."
               value={draft.whatsapp}
               onChange={(e) => setDraft((p) => (p ? { ...p, whatsapp: e.target.value } : p))}
             />

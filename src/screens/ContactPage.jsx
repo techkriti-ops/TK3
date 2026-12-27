@@ -1,4 +1,4 @@
-import { Globe, Instagram, Linkedin, Mail, MapPin, Phone, Youtube } from "lucide-react";
+import { Globe, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, Youtube } from "lucide-react";
 import { Reveal3D } from "@/components/motion/Reveal3D";
 import { CatalogErrorState, CatalogLoadingGrid } from "@/components/QueryStatePanel";
 import { useSiteSettings } from "@/hooks/usePublicCatalog";
@@ -85,14 +85,30 @@ function ContactPage() {
           iconColor: "text-amber",
         }
       : null,
-    settings?.contactPhone
+    ...(settings?.contactPhone
+      ? settings.contactPhone
+          .split(/[/,]/)
+          .map((num) => num.trim())
+          .filter(Boolean)
+          .map((num, idx) => ({
+            href: safeTelHref(num),
+            external: false,
+            label: idx === 0 ? `Call Primary: ${num}` : `Call Secondary: ${num}`,
+            icon: Phone,
+            border: "border-primary/35 glow-sky hover:border-primary",
+            iconColor: "text-primary",
+          }))
+      : []),
+    settings?.whatsapp
       ? {
-          href: safeTelHref(settings.contactPhone),
-          external: false,
-          label: `Call: ${settings.contactPhone}`,
-          icon: Phone,
-          border: "border-primary/35 glow-sky hover:border-primary",
-          iconColor: "text-primary",
+          href: settings.whatsapp.startsWith("https://")
+            ? safeExternalHref(settings.whatsapp)
+            : `https://wa.me/${settings.whatsapp.replace(/[^\d]/g, "")}`,
+          external: true,
+          label: `WhatsApp: ${settings.whatsapp}`,
+          icon: MessageCircle,
+          border: "border-emerald-500/35 hover:border-emerald-500",
+          iconColor: "text-emerald-500",
         }
       : null,
   ].filter(Boolean);
