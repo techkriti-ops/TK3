@@ -61,8 +61,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 const LazyAdminOverview = lazy(() =>
   import("@/components/admin/AdminOverview").then((m) => ({ default: m.AdminOverview })),
 );
-const LazyUsersManager = lazy(() =>
-  import("@/components/admin/UsersManager").then((m) => ({ default: m.UsersManager })),
+const LazyParticipantsTeamsHub = lazy(() =>
+  import("@/components/admin/ParticipantsTeamsHub").then((m) => ({
+    default: m.ParticipantsTeamsHub,
+  })),
 );
 const LazyPaymentsManager = lazy(() =>
   import("@/components/admin/PaymentsManager").then((m) => ({ default: m.PaymentsManager })),
@@ -73,9 +75,9 @@ const LazyEventsManager = lazy(() =>
 const LazyTeamsManager = lazy(() =>
   import("@/components/admin/TeamsManager").then((m) => ({ default: m.TeamsManager })),
 );
-const LazyTeamSponsorsManager = lazy(() =>
-  import("@/components/admin/TeamSponsorsManager").then((m) => ({
-    default: m.TeamSponsorsManager,
+const LazyStaffTeamSponsorsHub = lazy(() =>
+  import("@/components/admin/StaffTeamSponsorsHub").then((m) => ({
+    default: m.StaffTeamSponsorsHub,
   })),
 );
 const LazyCouponsManager = lazy(() =>
@@ -723,6 +725,11 @@ function AdminConsole({
     ((permissions.length === 0 && (roles.includes("admin") || roles.includes("super_admin"))) ||
       permissions.includes("queries.manage"));
 
+  const canViewTeamSponsors =
+    (permissions.length === 0 && (roles.includes("admin") || roles.includes("super_admin"))) ||
+    permissions.includes("settings.manage") ||
+    permissions.includes("team.manage");
+
   const navItems: AdminNavItem[] = useMemo(() => {
     const can = (perm: string) =>
       isCoordinatorOnly
@@ -804,17 +811,17 @@ function AdminConsole({
       },
       {
         value: "participants",
-        label: "Users",
-        description: "Participant directory, profiles, moderation, registrations and CSV exports",
+        label: "Participants & Teams",
+        description: "Unified participant directory, profiles, teams, squads and CSV exports",
         group: "workspace",
         icon: Users,
         badge: people.length,
-        visible: can("students.view"),
+        visible: can("students.view") || can("events.view"),
       },
       {
         value: "payments",
         label: "Payments",
-        description: "Gateway transactions, Razorpay verification and refunds",
+        description: "Gateway transactions, revenue charts, Razorpay verification and refunds",
         group: "workspace",
         icon: CreditCard,
         visible: can("payments.view"),
@@ -826,15 +833,6 @@ function AdminConsole({
         group: "workspace",
         icon: CalendarDays,
         badge: eventsMeta.length,
-        visible: can("events.view"),
-      },
-      {
-        value: "teams",
-        label: "Participant Teams",
-        description: "Student team rosters, leaders and readiness checks",
-        group: "workspace",
-        icon: UsersRound,
-        badge: teams.length,
         visible: can("events.view"),
       },
       {
@@ -863,19 +861,16 @@ function AdminConsole({
       },
       {
         value: "staff_directory",
-        label: "Staff & Coordinators",
-        description: "Unified directory of all non-participant staff, leadership & coordinators",
+        label: "Staff, Team & Sponsors",
+        description:
+          "Unified hub for coordinators, staff accounts, public leadership & fest sponsors",
         group: "cms",
         icon: Users,
-        visible: roles.includes("super_admin") || roles.includes("admin"),
-      },
-      {
-        value: "team_sponsors",
-        label: "Team & Sponsors",
-        description: "Organising committee members and fest sponsors CMS",
-        group: "cms",
-        icon: UsersRound,
-        visible: can("settings.manage") || can("team.manage"),
+        visible:
+          roles.includes("super_admin") ||
+          roles.includes("admin") ||
+          can("settings.manage") ||
+          can("team.manage"),
       },
       {
         value: "reports",
@@ -954,7 +949,6 @@ function AdminConsole({
   }, [
     people.length,
     eventsMeta.length,
-    teams.length,
     supportUnassignedCount,
     permissions,
     isCoordinatorOnly,
@@ -1041,7 +1035,7 @@ function AdminConsole({
           activeTab={activeTab}
           onSelectTab={handleTabChange}
           people={people}
-          onSelectParticipant={() => handleTabChange("users")}
+          onSelectParticipant={() => handleTabChange("participants")}
           onRefresh={() => void load(true)}
           onToggleTheme={onToggleTheme}
           theme={theme}
@@ -1092,7 +1086,7 @@ function AdminConsole({
                 />
               )}
               {effectiveTab === "participants" && (
-                <LazyUsersManager
+                <LazyParticipantsTeamsHub
                   people={people}
                   regs={regs}
                   teams={teams}
@@ -1116,22 +1110,15 @@ function AdminConsole({
                   onCatalogChange={() => void load(true)}
                 />
               )}
-              {effectiveTab === "teams" && (
-                <LazyTeamsManager
-                  people={people}
-                  regs={regs}
-                  teams={teams}
-                  eventsMeta={eventsMeta}
-                />
-              )}
               {effectiveTab === "coupons" && <LazyCouponsManager />}
               {effectiveTab === "certificates" && <LazyCertificatesManager events={eventsMeta} />}
               {effectiveTab === "notifications" && <LazyNotificationsManager />}
               {effectiveTab === "staff_directory" && (
-                <LazyUnifiedStaffDirectory isSuperAdmin={roles.includes("super_admin")} />
-              )}
-              {effectiveTab === "team_sponsors" && (
-                <LazyTeamSponsorsManager isSuperAdmin={roles.includes("super_admin")} />
+                <LazyStaffTeamSponsorsHub
+                  isSuperAdmin={roles.includes("super_admin")}
+                  canViewStaffDirectory={roles.includes("super_admin") || roles.includes("admin")}
+                  canViewTeamSponsors={canViewTeamSponsors}
+                />
               )}
               {effectiveTab === "reports" && (
                 <LazyReportsManager

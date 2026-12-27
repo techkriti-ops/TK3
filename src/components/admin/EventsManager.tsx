@@ -4,21 +4,27 @@ import {
   Archive,
   ArrowDown,
   ArrowUp,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
   Info,
+  Layers,
   Pencil,
   Plus,
   RotateCcw,
+  Sparkles,
   Trash2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { adminClient } from "@/lib/admin-client";
 import { invalidatePublicCatalogAdmin } from "@/lib/admin.functions";
+import { downloadCsv } from "@/lib/csv";
 import {
   ADMIN_EVENT_COLUMNS,
   fromExtendedTable,
@@ -35,6 +41,7 @@ import { eventFormSchema, suggestSlugFromTitle } from "@/lib/validation/event";
 import { PublicAssetUploader } from "@/components/admin/PublicAssetUploader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -173,6 +180,9 @@ export function EventsManager({ regs, teams, onCatalogChange }: EventsManagerPro
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [deptFilter, setDeptFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [quickTypeFilter, setQuickTypeFilter] = useState<"all" | "flagship" | "solo" | "team">(
+    "all",
+  );
   const [loading, setLoading] = useState(true);
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -523,21 +533,157 @@ export function EventsManager({ regs, teams, onCatalogChange }: EventsManagerPro
     onCatalogChange?.();
   };
 
+  const displayRows = useMemo(() => {
+    if (quickTypeFilter === "all") return rows;
+    if (quickTypeFilter === "flagship") return rows.filter((r) => r.flagship);
+    if (quickTypeFilter === "solo") return rows.filter((r) => !r.is_team);
+    return rows.filter((r) => r.is_team);
+  }, [rows, quickTypeFilter]);
+
+  const eventStats = useMemo(() => {
+    let published = 0;
+    let flagshipCount = 0;
+    for (const r of rows) {
+      if (r.status === "published") published += 1;
+      if (r.flagship) flagshipCount += 1;
+    }
+    return {
+      total: totalCount || rows.length,
+      published,
+      flagship: flagshipCount,
+      totalRegs: regs.length,
+    };
+  }, [rows, totalCount, regs.length]);
+
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="space-y-5">
+      {/* Events & Workshops KPI Strip */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="border-border/80 bg-card/90 shadow-xs">
+          <CardContent className="flex items-center justify-between p-4">
+            <div>
+              <p className="mb-0 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Total Events &amp; Workshops
+              </p>
+              <p className="font-display mb-0 mt-1 text-2xl font-bold">{eventStats.total}</p>
+            </div>
+            <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
+              <Layers className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/80 bg-card/90 shadow-xs">
+          <CardContent className="flex items-center justify-between p-4">
+            <div>
+              <p className="mb-0 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Published (Visible)
+              </p>
+              <p className="font-display mb-0 mt-1 text-2xl font-bold text-emerald-500">
+                {eventStats.published}
+              </p>
+            </div>
+            <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-500">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/80 bg-card/90 shadow-xs">
+          <CardContent className="flex items-center justify-between p-4">
+            <div>
+              <p className="mb-0 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Flagship Attractions
+              </p>
+              <p className="font-display mb-0 mt-1 text-2xl font-bold text-amber-500">
+                {eventStats.flagship}
+              </p>
+            </div>
+            <div className="rounded-xl bg-amber-500/10 p-2.5 text-amber-500">
+              <Sparkles className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/80 bg-card/90 shadow-xs">
+          <CardContent className="flex items-center justify-between p-4">
+            <div>
+              <p className="mb-0 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Event Registrations
+              </p>
+              <p className="font-display mb-0 mt-1 text-2xl font-bold text-sky-500">
+                {eventStats.totalRegs}
+              </p>
+            </div>
+            <div className="rounded-xl bg-sky-500/10 p-2.5 text-sky-500">
+              <Users className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card/85 p-4 shadow-xs">
         <div>
-          <h2 className="font-display text-xl font-bold">Events CMS</h2>
-          <p className="text-xs text-muted-foreground">
-            Manage published, draft, and archived events. Public catalog cache refreshes within
-            ~45–60s.
+          <h2 className="font-display mb-0 text-xl font-bold">Events &amp; Workshops CMS</h2>
+          <p className="mb-0 text-xs text-muted-foreground">
+            Manage published, draft, and archived events &amp; workshops. Public catalog refreshes
+            within ~45–60s.
           </p>
         </div>
-        <Button type="button" onClick={openCreate}>
-          <Plus className="h-4 w-4" /> Create event
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!displayRows.length}
+            onClick={() =>
+              downloadCsv(
+                "techkriti-events.csv",
+                displayRows.map((r) => ({
+                  Title: r.title,
+                  Slug: r.slug,
+                  Department: r.department,
+                  Type: r.type_label,
+                  Format: r.is_team ? `Team (${r.min_team}-${r.max_team})` : "Solo",
+                  Fee: r.fee_amount,
+                  Status: r.status,
+                  Flagship: r.flagship ? "Yes" : "No",
+                  Registrations: regCounts.get(r.slug) ?? 0,
+                  Venue: r.venue,
+                })),
+              )
+            }
+            className="gap-1.5"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV ({displayRows.length})
+          </Button>
+          <Button type="button" onClick={openCreate}>
+            <Plus className="h-4 w-4" /> Create event
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { key: "all", label: "All Types" },
+            { key: "flagship", label: "Flagship Only" },
+            { key: "solo", label: "Solo Events" },
+            { key: "team", label: "Team Events" },
+          ] as const
+        ).map((chip) => (
+          <button
+            key={chip.key}
+            type="button"
+            onClick={() => setQuickTypeFilter(chip.key)}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              quickTypeFilter === chip.key
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "border border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {chip.label}
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -594,20 +740,20 @@ export function EventsManager({ regs, teams, onCatalogChange }: EventsManagerPro
             </tr>
           </thead>
           <tbody>
-            {loading && rows.length === 0 ? (
+            {loading && displayRows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-8 text-center text-muted-foreground">
                   Loading events…
                 </td>
               </tr>
-            ) : rows.length === 0 ? (
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-8 text-center text-muted-foreground">
                   No events match these filters.
                 </td>
               </tr>
             ) : (
-              rows.map((row, idx) => {
+              displayRows.map((row, idx) => {
                 const regCount = regCounts.get(row.slug) ?? 0;
                 const teamCount = teamCounts.get(row.slug) ?? 0;
                 const hasActivity = regCount > 0 || teamCount > 0;

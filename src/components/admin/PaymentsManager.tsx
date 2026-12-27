@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
   AlertTriangle,
   CheckCircle2,
   Clock,
@@ -11,6 +23,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { buildPaymentBreakdown, type AdminParticipantRecord } from "@/lib/admin-analytics";
@@ -191,6 +204,35 @@ export function PaymentsManager({
     }
   };
 
+  const statusChartData = useMemo(
+    () =>
+      [
+        { name: "Paid", value: summary.paidCount, color: "#10b981" },
+        { name: "Pending", value: summary.pendingCount, color: "#f59e0b" },
+        { name: "Refunded", value: summary.refundedCount, color: "#6366f1" },
+      ].filter((d) => d.value > 0),
+    [summary],
+  );
+
+  const dailyRevenueData = useMemo(() => {
+    const byDate = new Map<string, { date: string; revenue: number; count: number }>();
+    for (const p of people) {
+      if (p.payment_status !== "paid" || !p.paid_at) continue;
+      const d = new Date(p.paid_at);
+      if (Number.isNaN(d.getTime())) continue;
+      const label = d.toLocaleDateString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+      });
+      const existing = byDate.get(label) ?? { date: label, revenue: 0, count: 0 };
+      existing.revenue += Number(p.amount_paid) || 0;
+      existing.count += 1;
+      byDate.set(label, existing);
+    }
+    return Array.from(byDate.values()).slice(-14);
+  }, [people]);
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -242,6 +284,92 @@ export function PaymentsManager({
             <p className="mb-0 mt-1 text-xs text-muted-foreground">
               {summary.refundedCount} refunded
             </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Payment Analytics Charts */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="border-border/80 bg-card shadow-xs lg:col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              Daily Verified Revenue Trend (IST)
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Confirmed pass revenue collected per day (last 14 active days)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-56 pt-2">
+            {dailyRevenueData.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                No paid transactions recorded yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={dailyRevenueData}>
+                  <defs>
+                    <linearGradient id="payRevGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(val: unknown) => [
+                      `₹${Number(val ?? 0).toLocaleString("en-IN")}`,
+                      "Revenue",
+                    ]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="#10b981"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#payRevGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/80 bg-card shadow-xs">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold">Payment Status Breakdown</CardTitle>
+            <CardDescription className="text-xs">
+              Distribution across Paid, Pending &amp; Refunded
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-56 pt-2">
+            {statusChartData.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                No participant payment records yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={statusChartData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={48}
+                    outerRadius={74}
+                    paddingAngle={4}
+                  >
+                    {statusChartData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
       </div>
