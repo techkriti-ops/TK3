@@ -178,7 +178,7 @@ export const EventTile = memo(function EventTile({ event }: { event: PublicEvent
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-card/85 via-transparent to-transparent" />
               {event.flagship && (
                 <span className="bg-gradient-brand absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-sm">
                   Flagship

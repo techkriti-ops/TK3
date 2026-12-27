@@ -89,21 +89,21 @@ function CoinFlipMedallion({
 
   const circleDim =
     size === "xl"
-      ? "h-48 w-48 sm:h-56 sm:w-56"
+      ? "h-32 w-32 sm:h-48 sm:w-48 md:h-56 md:w-56"
       : size === "lg"
-        ? "h-38 w-38 sm:h-44 sm:w-44"
+        ? "h-28 w-28 sm:h-36 sm:w-36 md:h-44 md:w-44"
         : size === "sm"
-          ? "h-32 w-32 sm:h-36 sm:w-36"
-          : "h-36 w-36 sm:h-40 sm:w-40";
+          ? "h-22 w-22 sm:h-28 sm:w-28 md:h-36 md:w-36"
+          : "h-24 w-24 sm:h-32 sm:w-32 md:h-40 md:w-40";
 
   const initialsClass =
     size === "xl"
-      ? "text-4xl sm:text-5xl"
+      ? "text-2xl sm:text-4xl md:text-5xl"
       : size === "lg"
-        ? "text-3xl"
+        ? "text-xl sm:text-3xl"
         : size === "sm"
-          ? "text-xl sm:text-2xl"
-          : "text-2xl";
+          ? "text-base sm:text-xl md:text-2xl"
+          : "text-lg sm:text-2xl";
 
   const handleMove = (e: MouseEvent<HTMLDivElement>) => {
     if (flipped || !tiltRef.current) return;
@@ -163,14 +163,14 @@ function CoinFlipMedallion({
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.78, y: 26 }}
+      initial={{ opacity: 0, scale: 0.84, y: 18 }}
       whileInView={{ opacity: 1, scale: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: "some" }}
       transition={{
         type: "spring",
         stiffness: 170,
         damping: 18,
-        delay: Math.min(index * 0.06, 0.36),
+        delay: Math.min(index * 0.05, 0.25),
       }}
       className={cn(
         "flex flex-col items-center text-center",
@@ -412,12 +412,12 @@ function CoinFlipMedallion({
       </motion.div>
 
       {/* Clean Floating Name & Role Pill Below Circle (NO box!) */}
-      <div className="mt-5 max-w-[190px]">
+      <div className="mt-3 max-w-[145px] sm:mt-5 sm:max-w-[190px]">
         <h4
           className={cn(
             "font-display font-bold leading-snug text-foreground transition-colors duration-300",
             size === "xl"
-              ? "text-lg sm:text-xl"
+              ? "text-sm sm:text-lg md:text-xl"
               : size === "lg"
                 ? "text-base sm:text-lg"
                 : "text-sm sm:text-[15px]",
@@ -624,7 +624,7 @@ export function LeadershipCoordinatorsSection({
       onMouseMove={onSectionMouseMove}
       id="organisers"
       aria-labelledby="leadership-heading"
-      className="relative z-10 mx-auto max-w-6xl overflow-hidden px-5 py-24"
+      className="relative z-10 mx-auto max-w-6xl overflow-hidden px-4 py-12 sm:px-5 md:py-24"
     >
       {/* Interactive cursor-tracking spotlight aura */}
       <motion.div
@@ -657,10 +657,10 @@ export function LeadershipCoordinatorsSection({
 
       {/* Section Title */}
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.65 }}
+        viewport={{ once: true, amount: "some" }}
+        transition={{ duration: 0.55 }}
         className="text-center"
       >
         <p className="section-eyebrow">The minds behind Techकृति 3.0</p>
@@ -684,11 +684,11 @@ export function LeadershipCoordinatorsSection({
           ))}
         </div>
       ) : (
-        <div className="mt-14 space-y-6">
+        <div className="mt-8 space-y-8 sm:mt-14 sm:space-y-10">
           {/* 01. Institutional Leadership — Elevated Podium Arc */}
           <div>
             <FloatingTierLabel title="Institutional Leadership" accent="gold" />
-            <div className="mx-auto mt-12 flex max-w-4xl flex-col items-center justify-center gap-12 md:flex-row md:items-end md:gap-16">
+            <div className="mx-auto mt-6 flex max-w-4xl flex-col items-center justify-center gap-6 sm:mt-12 sm:gap-10 md:flex-row md:items-end md:gap-16">
               {podium.deputy && (
                 <div className="order-2 md:order-1 md:pb-2">
                   <CoinFlipMedallion
@@ -742,7 +742,7 @@ export function LeadershipCoordinatorsSection({
           {/* 02. Faculty Leadership — Single Pulsing Spotlight Orb */}
           <div>
             <FloatingTierLabel title="Faculty Leadership" showBeam accent="cyan" />
-            <div className="relative mt-12 flex justify-center">
+            <div className="relative mt-6 flex justify-center sm:mt-12">
               {/* Subtle radar rings around Faculty Head */}
               <motion.div
                 aria-hidden="true"
@@ -763,7 +763,7 @@ export function LeadershipCoordinatorsSection({
           {/* 03. Event Leadership — Twin Linked Medallions */}
           <div>
             <FloatingTierLabel title="Event Leadership" showBeam accent="violet" />
-            <div className="relative mx-auto mt-12 flex max-w-2xl flex-wrap items-center justify-center gap-12 sm:gap-24">
+            <div className="relative mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-6 sm:mt-12 sm:gap-16 md:gap-24">
               {grouped.event_head.length === 2 && (
                 <motion.div
                   aria-hidden="true"
@@ -790,7 +790,7 @@ export function LeadershipCoordinatorsSection({
           {/* 04. Organizing Members — Floating Wave Constellation */}
           <div>
             <FloatingTierLabel title="Organizing Members" showBeam accent="cyan" />
-            <div className="mt-12 grid grid-cols-2 justify-items-center gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-4 md:gap-x-8">
+            <div className="mt-6 grid grid-cols-2 justify-items-center gap-x-4 gap-y-6 sm:mt-12 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 md:grid-cols-4 md:gap-x-8">
               {grouped.organising_member.map((member, idx) => (
                 <CoinFlipMedallion
                   key={member.id}
@@ -893,7 +893,7 @@ export function LeadershipCoordinatorsSection({
                       updated shortly from the Super Admin portal.
                     </p>
                   ) : (
-                    <div className="flex flex-wrap justify-center gap-x-8 gap-y-12 sm:gap-x-12">
+                    <div className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-6 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-12 sm:gap-y-12">
                       {activeCommittee.items.map((member, idx) => (
                         <CoinFlipMedallion
                           key={member.id}

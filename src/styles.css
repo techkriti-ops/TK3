@@ -539,22 +539,38 @@ html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) {
   --secondary: oklch(0.945 0.012 242);
   --secondary-foreground: oklch(0.22 0.03 256);
   --muted: oklch(0.945 0.01 245);
-  --muted-foreground: oklch(0.44 0.025 252);
+  --muted-foreground: oklch(0.36 0.03 252);
   --accent: var(--crimson);
   --accent-foreground: oklch(0.99 0 0);
   --destructive: oklch(0.55 0.215 24);
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.52 0.165 155);
   --warning: var(--amber);
-  --border: oklch(0.22 0.025 250 / 12%);
-  --input: oklch(0.22 0.025 250 / 18%);
+  --border: oklch(0.22 0.025 250 / 16%);
+  --input: oklch(0.22 0.025 250 / 22%);
   --ring: var(--sky);
   --shadow-glow: 0 12px 32px -12px oklch(0.48 0.12 238 / 22%);
 }
 
 html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .glass {
-  background: color-mix(in oklch, var(--card) 90%, transparent);
+  background: color-mix(in oklch, var(--card) 94%, transparent);
+  border-color: oklch(0.22 0.025 250 / 16%);
   box-shadow: 0 10px 30px -12px oklch(0.2 0.04 250 / 12%);
+}
+
+html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .text-amber-300,
+html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .text-amber-200 {
+  color: oklch(0.48 0.14 68);
+}
+
+html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .text-violet-200,
+html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .text-violet-300 {
+  color: oklch(0.44 0.16 285);
+}
+
+html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .text-cyan-300,
+html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .text-sky-200 {
+  color: oklch(0.45 0.16 238);
 }
 
 html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .glow-sky {

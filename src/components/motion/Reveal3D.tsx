@@ -108,8 +108,8 @@ export function Reveal3D({
         }
       },
       {
-        rootMargin: MOTION_CONFIG.reveal.viewportRootMargin,
-        threshold: MOTION_CONFIG.reveal.viewportThreshold,
+        rootMargin: "120px 0px",
+        threshold: 0.01,
       },
     );
 
