@@ -177,70 +177,28 @@ function CoinFlipMedallion({
         floatOffset && index % 2 === 1 && "md:mt-8",
       )}
     >
-      {/* Pure Circular Floating 3D Coin */}
-      <motion.div
+      {/* Clean Circular 3D Coin */}
+      <div
         ref={tiltRef}
         onMouseMove={handleMove}
         onMouseLeave={resetTilt}
-        animate={{ y: floatOffset ? [0, index % 2 === 0 ? -7 : 7, 0] : [0, -4, 0] }}
-        transition={{
-          repeat: Infinity,
-          duration: 4.6 + (index % 3) * 0.8,
-          ease: "easeInOut",
-        }}
-        style={{ perspective: 1200, rotateX: flipped ? 0 : tiltX, rotateY: flipped ? 0 : tiltY }}
         className="group relative"
       >
-        {/* Soft pulsing glow aura behind circle */}
+        {/* Subtle hover glow */}
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute -inset-3 rounded-full blur-2xl transition-all duration-500",
+            "pointer-events-none absolute -inset-2 rounded-full blur-xl opacity-45 transition-opacity duration-300 group-hover:opacity-85",
             auraClass,
           )}
         />
 
-        {/* Flip shockwave burst ring */}
-        <AnimatePresence>
-          {burstKey > 0 && (
-            <motion.span
-              key={burstKey}
-              aria-hidden="true"
-              initial={{ scale: 0.85, opacity: 0.8 }}
-              animate={{ scale: 1.55, opacity: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.55, ease: "easeOut" }}
-              className={cn(
-                "pointer-events-none absolute inset-0 rounded-full border-2",
-                resolvedAccent === "gold" ? "border-amber-300" : "border-primary",
-              )}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Outer rotating orbit ring */}
-        <motion.div
+        {/* Crisp subtle ring */}
+        <div
           aria-hidden="true"
-          animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: size === "xl" ? 7 : 10, ease: "linear" }}
           className={cn(
-            "pointer-events-none absolute -inset-[5px] rounded-full opacity-85 transition-opacity duration-300 group-hover:opacity-100",
+            "pointer-events-none absolute -inset-[3px] rounded-full opacity-75 transition-opacity duration-300 group-hover:opacity-100",
             ringGradientOuter,
-          )}
-        />
-
-        {/* Counter-rotating dashed cyber orbit ring */}
-        <motion.div
-          aria-hidden="true"
-          animate={{ rotate: -360 }}
-          transition={{ repeat: Infinity, duration: 16, ease: "linear" }}
-          className={cn(
-            "pointer-events-none absolute -inset-[11px] rounded-full border border-dashed opacity-35 transition-opacity duration-300 group-hover:opacity-80",
-            resolvedAccent === "gold"
-              ? "border-amber-300"
-              : resolvedAccent === "violet"
-                ? "border-violet-300"
-                : "border-primary",
           )}
         />
 
@@ -409,7 +367,7 @@ function CoinFlipMedallion({
             Lead
           </span>
         )}
-      </motion.div>
+      </div>
 
       {/* Clean Floating Name & Role Pill Below Circle (NO box!) */}
       <div className="mt-3 max-w-[145px] sm:mt-5 sm:max-w-[190px]">
@@ -624,7 +582,7 @@ export function LeadershipCoordinatorsSection({
       onMouseMove={onSectionMouseMove}
       id="organisers"
       aria-labelledby="leadership-heading"
-      className="relative z-10 mx-auto max-w-6xl overflow-hidden px-4 py-12 sm:px-5 md:py-24"
+      className="relative z-10 mx-auto max-w-6xl overflow-hidden px-4 py-10 sm:px-5 md:py-16"
     >
       {/* Interactive cursor-tracking spotlight aura */}
       <motion.div

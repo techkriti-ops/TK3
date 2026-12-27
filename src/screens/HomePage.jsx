@@ -133,7 +133,7 @@ function HomePage() {
 
       <AboutSection settings={settings} />
 
-      <section aria-labelledby="events-section-heading" className="mx-auto max-w-7xl px-5 py-16">
+      <section aria-labelledby="events-section-heading" className="mx-auto max-w-7xl px-5 py-10 md:py-14">
         <Reveal3D preset="rise">
           <p className="section-eyebrow text-center">Main attractions</p>
           <h2
@@ -271,34 +271,14 @@ function HomePage() {
               <>
                 {flagship.length > 0 && (
                   <FlipGroupProvider>
-                    <div className="mt-10 grid gap-6 md:grid-cols-3">
+                    <div className="mt-8 grid gap-6 md:grid-cols-3">
                       {flagship.map((e, idx) => (
-                        <Reveal3D key={e.slug} preset="foldDown" index={idx} className="h-full">
+                        <Reveal3D key={e.slug} preset="rise" index={idx} className="h-full">
                           <EventTile event={e} />
                         </Reveal3D>
                       ))}
                     </div>
                   </FlipGroupProvider>
-                )}
-
-                {more.length > 0 && (
-                  <>
-                    <Reveal3D preset="rise">
-                      <h3 className="font-display mt-16 text-center text-2xl font-bold">
-                        <LetterGridText text="More challenges" />
-                      </h3>
-                    </Reveal3D>
-
-                    <FlipGroupProvider>
-                      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {more.map((e, idx) => (
-                          <Reveal3D key={e.slug} preset="foldDown" index={idx} className="h-full">
-                            <EventTile event={e} />
-                          </Reveal3D>
-                        ))}
-                      </div>
-                    </FlipGroupProvider>
-                  </>
                 )}
               </>
             )}

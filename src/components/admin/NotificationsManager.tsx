@@ -354,7 +354,10 @@ export function NotificationsManager() {
               folder="site"
               value={annImageUrl}
               label="Notice Image / Poster (Optional)"
-              helper="Shown inside the Notice popup on the main website"
+              helper="Full image preserved without cropping"
+              targetWidth={1400}
+              targetHeight={1800}
+              contain
               onChange={setAnnImageUrl}
             />
             <Button
@@ -493,7 +496,7 @@ export function NotificationsManager() {
                         <img
                           src={decoded.imageUrl}
                           alt={a.title}
-                          className="mt-2 max-h-28 rounded-lg border border-border object-cover"
+                          className="mt-2 max-h-32 rounded-lg border border-border bg-muted/30 object-contain"
                         />
                       )}
                       <p className="mb-1 mt-1 text-xs text-muted-foreground">{decoded.text}</p>
@@ -585,6 +588,10 @@ export function NotificationsManager() {
                 folder="site"
                 value={editingAnn.imageUrl}
                 label="Notice Image / Poster (Optional)"
+                helper="Full image preserved without cropping"
+                targetWidth={1400}
+                targetHeight={1800}
+                contain
                 onChange={(url) => setEditingAnn((p) => (p ? { ...p, imageUrl: url } : p))}
               />
               <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2">

@@ -20,31 +20,8 @@ export interface Reveal3DProps {
   className?: string;
 }
 
-function getHiddenState(preset: RevealPreset, isLite: boolean) {
-  if (isLite || preset === "rise") {
-    return { opacity: 0, y: MOTION_CONFIG.reveal.riseDistancePx };
-  }
-
-  switch (preset) {
-    case "foldDown":
-      return {
-        opacity: 0,
-        rotateX: MOTION_CONFIG.reveal.foldAngleDeg,
-        y: -12,
-      };
-    case "slideLeft":
-      return {
-        opacity: 0,
-        x: -MOTION_CONFIG.reveal.slideDistancePx,
-        rotateY: MOTION_CONFIG.reveal.slideAngleDeg,
-      };
-    case "slideRight":
-      return {
-        opacity: 0,
-        x: MOTION_CONFIG.reveal.slideDistancePx,
-        rotateY: -MOTION_CONFIG.reveal.slideAngleDeg,
-      };
-  }
+function getHiddenState(_preset: RevealPreset, _isLite: boolean) {
+  return { opacity: 0, y: 12 };
 }
 
 const VISIBLE_STATE = {

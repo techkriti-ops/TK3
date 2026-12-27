@@ -71,8 +71,6 @@ async function renderCanvasWebP(
     }
 
     const canvas = document.createElement("canvas");
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context unavailable.");
 
@@ -80,14 +78,16 @@ async function renderCanvasWebP(
     const sourceRatio = width / height;
 
     if (contain) {
-      const scale = Math.min(targetWidth / width, targetHeight / height);
-      const dw = width * scale;
-      const dh = height * scale;
-      const dx = (targetWidth - dw) / 2;
-      const dy = (targetHeight - dh) / 2;
-      ctx.clearRect(0, 0, targetWidth, targetHeight);
-      ctx.drawImage(drawSource, 0, 0, width, height, dx, dy, dw, dh);
+      const scale = Math.min(1, targetWidth / width, targetHeight / height);
+      const dw = Math.max(1, Math.round(width * scale));
+      const dh = Math.max(1, Math.round(height * scale));
+      canvas.width = dw;
+      canvas.height = dh;
+      ctx.clearRect(0, 0, dw, dh);
+      ctx.drawImage(drawSource, 0, 0, width, height, 0, 0, dw, dh);
     } else {
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
       let sx = 0;
       let sy = 0;
       let sw = width;
