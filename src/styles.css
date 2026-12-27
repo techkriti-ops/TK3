@@ -619,6 +619,7 @@ html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .glow-sky {
 
 .campus-aurora {
   animation: campus-aurora-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 @keyframes tk-marquee-scroll {
@@ -633,8 +634,6 @@ html.site-theme-light:not(.admin-theme-dark):not(.admin-theme-light) .glow-sky {
 .tk-marquee-track {
   animation: tk-marquee-scroll 22s linear infinite;
   will-change: transform;
-}
-  will-change: transform, opacity;
 }
 
 .campus-twinkle {
