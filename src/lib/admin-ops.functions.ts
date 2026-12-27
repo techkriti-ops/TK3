@@ -2574,3 +2574,242 @@ export const getPaymentLedgerIntegrityAdmin = createServerFn({ method: "POST" })
       anomalies,
     };
   });
+
+const WIPEABLE_TABLES_CATALOG = [
+  {
+    table: "event_registrations",
+    label: "Event Registrations",
+    category: "Participants & Teams",
+    pk: "id",
+  },
+  { table: "teams", label: "Participant Teams", category: "Participants & Teams", pk: "id" },
+  {
+    table: "hackathon_team_members",
+    label: "Hackathon Team Members",
+    category: "Participants & Teams",
+    pk: "id",
+  },
+  {
+    table: "hackathon_teams",
+    label: "Hackathon Teams",
+    category: "Participants & Teams",
+    pk: "id",
+  },
+  { table: "participants", label: "Participants", category: "Participants & Teams", pk: "user_id" },
+  { table: "payments", label: "Payments Ledger", category: "Payments & Coupons", pk: "id" },
+  {
+    table: "payment_checkouts",
+    label: "Payment Checkouts",
+    category: "Payments & Coupons",
+    pk: "id",
+  },
+  {
+    table: "coupon_redemptions",
+    label: "Coupon Redemptions",
+    category: "Payments & Coupons",
+    pk: "id",
+  },
+  { table: "coupons", label: "Coupons", category: "Payments & Coupons", pk: "id" },
+  {
+    table: "entry_qr_scans",
+    label: "Gate Entry QR Scans",
+    category: "Gate & Attendance",
+    pk: "id",
+  },
+  {
+    table: "event_entries",
+    label: "Event Check-in Entries",
+    category: "Gate & Attendance",
+    pk: "id",
+  },
+  {
+    table: "coordinator_attendance",
+    label: "Coordinator Attendance",
+    category: "Gate & Attendance",
+    pk: "id",
+  },
+  {
+    table: "attendance_windows",
+    label: "Attendance Windows",
+    category: "Gate & Attendance",
+    pk: "id",
+  },
+  {
+    table: "support_query_messages",
+    label: "Support Ticket Messages",
+    category: "Support & Logs",
+    pk: "id",
+  },
+  { table: "support_queries", label: "Support Tickets", category: "Support & Logs", pk: "id" },
+  { table: "notifications", label: "Notifications", category: "Support & Logs", pk: "id" },
+  { table: "certificates", label: "Issued Certificates", category: "Support & Logs", pk: "id" },
+  { table: "student_votes", label: "Student Votes", category: "Voting & Logs", pk: "id" },
+  { table: "voting_teams", label: "Voting Teams", category: "Voting & Logs", pk: "id" },
+  { table: "email_outbox", label: "Email Outbox", category: "Support & Logs", pk: "id" },
+  { table: "audit_logs", label: "Audit Logs", category: "Support & Logs", pk: "id" },
+  { table: "events", label: "Events & Workshops", category: "Catalog & CMS", pk: "id" },
+  { table: "event_departments", label: "Event Departments", category: "Catalog & CMS", pk: "name" },
+  { table: "faqs", label: "FAQs", category: "Catalog & CMS", pk: "id" },
+  { table: "team_members", label: "Public Team & Leadership", category: "Catalog & CMS", pk: "id" },
+  { table: "sponsors", label: "Sponsors", category: "Catalog & CMS", pk: "id" },
+] as const;
+
+export interface DatabaseTableSummary {
+  table: string;
+  label: string;
+  category: string;
+  rowCount: number | null;
+  exists: boolean;
+}
+
+export const listDatabaseTablesAdmin = createServerFn({ method: "POST" })
+  .middleware([attachAdminAuth, requireAdminAuth])
+  .handler(async ({ context }) => {
+    if (!isSuperAdminRole(context.roles)) {
+      await recordDeniedAdminAudit(context.supabaseAdmin, {
+        actorId: context.adminUserId,
+        attemptedAction: "database.list_tables",
+        reason: "Requires super_admin role",
+        target: "database",
+      });
+      throw new AppError("UNAUTHENTICATED", "Only Super Admin can inspect database tables.", 403);
+    }
+
+    const rawDb = context.supabaseAdmin as unknown as {
+      from: (table: string) => {
+        select: (
+          cols: string,
+          opts: { count: "exact"; head: boolean },
+        ) => Promise<{ count: number | null; error: { message: string } | null }>;
+      };
+    };
+
+    const tables: DatabaseTableSummary[] = await Promise.all(
+      WIPEABLE_TABLES_CATALOG.map(async (item) => {
+        try {
+          const { count, error } = await rawDb
+            .from(item.table)
+            .select("*", { count: "exact", head: true });
+          if (error) {
+            return {
+              table: item.table,
+              label: item.label,
+              category: item.category,
+              rowCount: null,
+              exists: false,
+            };
+          }
+          return {
+            table: item.table,
+            label: item.label,
+            category: item.category,
+            rowCount: typeof count === "number" ? count : 0,
+            exists: true,
+          };
+        } catch {
+          return {
+            table: item.table,
+            label: item.label,
+            category: item.category,
+            rowCount: null,
+            exists: false,
+          };
+        }
+      }),
+    );
+
+    return { ok: true as const, tables };
+  });
+
+const wipeDatabaseSchema = z.object({
+  tableNames: z.array(z.string().min(1)).min(1),
+  confirmPhrase: z.literal("WIPE SELECTED DATA"),
+});
+
+export const wipeDatabaseTablesAdmin = createServerFn({ method: "POST" })
+  .middleware([attachAdminAuth, requireAdminAuth])
+  .inputValidator((raw: unknown) => wipeDatabaseSchema.safeParse(raw))
+  .handler(async ({ data, context }) => {
+    if (!isSuperAdminRole(context.roles)) {
+      await recordDeniedAdminAudit(context.supabaseAdmin, {
+        actorId: context.adminUserId,
+        attemptedAction: "database.wipe_tables",
+        reason: "Requires super_admin role",
+        target: "database",
+      });
+      throw new AppError("UNAUTHENTICATED", "Only Super Admin can wipe database tables.", 403);
+    }
+
+    if (!data.success) {
+      return {
+        ok: false as const,
+        message: 'Select at least one table and type "WIPE SELECTED DATA" to confirm.',
+        results: [] as Array<{ table: string; ok: boolean; error?: string }>,
+      };
+    }
+
+    const catalogMap = new Map(WIPEABLE_TABLES_CATALOG.map((t) => [t.table, t]));
+    // Wipe in catalog order so child/FK tables are cleared before parent tables
+    const orderedTargets = WIPEABLE_TABLES_CATALOG.filter((t) =>
+      data.data.tableNames.includes(t.table),
+    );
+
+    const rawDb = context.supabaseAdmin as unknown as {
+      from: (table: string) => {
+        delete: () => {
+          not: (
+            col: string,
+            op: string,
+            val: unknown,
+          ) => Promise<{ error: { message: string } | null }>;
+        };
+      };
+    };
+
+    const results: Array<{ table: string; ok: boolean; error?: string }> = [];
+    for (const target of orderedTargets) {
+      if (!catalogMap.has(target.table)) continue;
+      try {
+        const { error } = await rawDb.from(target.table).delete().not(target.pk, "is", null);
+        if (error) {
+          results.push({ table: target.table, ok: false, error: error.message });
+        } else {
+          results.push({ table: target.table, ok: true });
+        }
+      } catch (err) {
+        results.push({
+          table: target.table,
+          ok: false,
+          error: err instanceof Error ? err.message : "Delete failed",
+        });
+      }
+    }
+
+    try {
+      await context.supabaseAdmin.from("audit_logs").insert({
+        actor_id: context.adminUserId,
+        action: "database.tables_wiped",
+        table_name: "database",
+        record_id: "bulk_wipe",
+        changes: {
+          tables: orderedTargets.map((t) => t.table),
+          results,
+        },
+      });
+    } catch {
+      // Ignore if audit_logs itself was just wiped
+    }
+
+    const { invalidate } = await import("@/lib/cache.server");
+    await invalidate("tk:v1:*");
+
+    const failed = results.filter((r) => !r.ok);
+    return {
+      ok: failed.length === 0,
+      message:
+        failed.length === 0
+          ? `Successfully wiped ${results.length} table(s).`
+          : `Wiped ${results.length - failed.length} table(s), ${failed.length} failed.`,
+      results,
+    };
+  });

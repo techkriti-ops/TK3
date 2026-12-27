@@ -133,6 +133,11 @@ const LazyAcademicScopeManager = lazy(() =>
 const LazyVotingAdminPanel = lazy(() =>
   import("@/components/admin/VotingAdminPanel").then((m) => ({ default: m.VotingAdminPanel })),
 );
+const LazyDatabaseWipeManager = lazy(() =>
+  import("@/components/admin/DatabaseWipeManager").then((m) => ({
+    default: m.DatabaseWipeManager,
+  })),
+);
 const LazyUnifiedStaffDirectory = lazy(() =>
   import("@/components/admin/UnifiedStaffDirectory").then((m) => ({
     default: m.UnifiedStaffDirectory,
@@ -937,6 +942,14 @@ function AdminConsole({
         visible: roles.includes("super_admin"),
       },
       {
+        value: "db_wipe",
+        label: "Database Wipe",
+        description: "Super Admin only: inspect table rows and wipe test data before live launch",
+        group: "cms",
+        icon: Database,
+        visible: roles.includes("super_admin"),
+      },
+      {
         value: "audit",
         label: "Audit Log",
         description: "Immutable log of database and CMS mutations",
@@ -1156,6 +1169,12 @@ function AdminConsole({
               )}
               {effectiveTab === "voting_toggles" && (
                 <LazyVotingAdminPanel isSuperAdmin={roles.includes("super_admin")} />
+              )}
+              {effectiveTab === "db_wipe" && roles.includes("super_admin") && (
+                <LazyDatabaseWipeManager
+                  isSuperAdmin={roles.includes("super_admin")}
+                  onWiped={() => void load(true)}
+                />
               )}
               {effectiveTab === "audit" && <LazyAuditTrailPanel refreshToken={auditRefreshToken} />}
             </Suspense>

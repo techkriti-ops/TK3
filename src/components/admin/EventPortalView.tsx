@@ -199,33 +199,47 @@ export function EventPortalView({ onOpenScanner }: { onOpenScanner?: (() => void
   return (
     <div className="space-y-6">
       {/* My Events Selector */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {events.map((ev) => {
-          const active = ev.eventId === selectedEventId;
-          return (
-            <button
-              key={ev.eventId}
-              type="button"
-              onClick={() => setSelectedEventId(ev.eventId)}
-              className={`rounded-2xl border p-4 text-left transition-colors ${
-                active
-                  ? "border-primary bg-primary/10 shadow-xs"
-                  : "border-border bg-card hover:border-primary/40"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-display mb-0 font-bold text-foreground">{ev.title}</p>
-                <Badge variant={ev.canScanEntry ? "default" : "outline"} className="text-[10px]">
-                  {ev.canScanEntry ? "Desk Verifier" : "Coordinator"}
-                </Badge>
-              </div>
-              <p className="mb-0 mt-1 text-xs text-muted-foreground">
-                {ev.venue || "KIT Varanasi"}
-                {ev.startsAt ? ` · ${formatKolkataDateTime(ev.startsAt)}` : ""}
-              </p>
-            </button>
-          );
-        })}
+      <div className="rounded-2xl border border-border/80 bg-card/85 p-4 shadow-xs">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display mb-0 text-base font-bold">Assigned Event Portals</h2>
+            <p className="mb-0 text-xs text-muted-foreground">
+              Select an event to view live check-in progress, rosters, and gate verification.
+            </p>
+          </div>
+          <Badge variant="outline" className="text-xs">
+            {events.length} Assigned Event{events.length === 1 ? "" : "s"}
+          </Badge>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {events.map((ev) => {
+            const active = ev.eventId === selectedEventId;
+            return (
+              <button
+                key={ev.eventId}
+                type="button"
+                onClick={() => setSelectedEventId(ev.eventId)}
+                className={`rounded-2xl border p-4 text-left transition-all ${
+                  active
+                    ? "border-primary bg-primary/12 shadow-[0_0_20px_-8px_hsl(var(--primary)/0.45)]"
+                    : "border-border bg-background/60 hover:border-primary/45 hover:bg-primary/5"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-display mb-0 font-bold text-foreground">{ev.title}</p>
+                  <Badge variant={ev.canScanEntry ? "default" : "outline"} className="text-[10px]">
+                    {ev.canScanEntry ? "Desk Verifier" : "Coordinator"}
+                  </Badge>
+                </div>
+                <p className="mb-0 mt-1 text-xs text-muted-foreground">
+                  {ev.venue || "KIT Varanasi"}
+                  {ev.startsAt ? ` · ${formatKolkataDateTime(ev.startsAt)}` : ""}
+                </p>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Event Stats & Actions */}
@@ -256,35 +270,73 @@ export function EventPortalView({ onOpenScanner }: { onOpenScanner?: (() => void
             <HackathonTeamsPanel mode="readonly" />
           ) : (
             <>
-              <div className="grid grid-cols-3 gap-3">
+              {/* Live Check-In Progress Bar */}
+              <div className="rounded-2xl border border-border/80 bg-card/90 p-4 shadow-xs">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">
+                    Live Event Check-In Progress
+                  </span>
+                  <span className="font-bold tabular-nums text-primary">
+                    {stats.registered > 0
+                      ? `${Math.round((stats.entered / stats.registered) * 100)}%`
+                      : "0%"}{" "}
+                    ({stats.entered}/{stats.registered})
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-all duration-500"
+                    style={{
+                      width: `${stats.registered > 0 ? Math.min(100, Math.round((stats.entered / stats.registered) * 100)) : 0}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
                 <Card className="border-border/80 bg-card shadow-xs">
-                  <CardContent className="p-4">
-                    <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
-                      Registered (Paid)
-                    </p>
-                    <p className="font-display mb-0 mt-1 text-2xl font-bold tabular-nums">
-                      {stats.registered}
-                    </p>
+                  <CardContent className="flex items-center justify-between p-4">
+                    <div>
+                      <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        Registered (Paid)
+                      </p>
+                      <p className="font-display mb-0 mt-1 text-2xl font-bold tabular-nums">
+                        {stats.registered}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
+                      <Users className="h-5 w-5" />
+                    </div>
                   </CardContent>
                 </Card>
                 <Card className="border-border/80 bg-card shadow-xs">
-                  <CardContent className="p-4">
-                    <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
-                      Entered
-                    </p>
-                    <p className="font-display mb-0 mt-1 text-2xl font-bold text-success tabular-nums">
-                      {stats.entered}
-                    </p>
+                  <CardContent className="flex items-center justify-between p-4">
+                    <div>
+                      <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        Entered
+                      </p>
+                      <p className="font-display mb-0 mt-1 text-2xl font-bold text-success tabular-nums">
+                        {stats.entered}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-500">
+                      <CheckCircle2 className="h-5 w-5" />
+                    </div>
                   </CardContent>
                 </Card>
                 <Card className="border-border/80 bg-card shadow-xs">
-                  <CardContent className="p-4">
-                    <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
-                      Not Yet Entered
-                    </p>
-                    <p className="font-display mb-0 mt-1 text-2xl font-bold text-amber tabular-nums">
-                      {stats.notEntered}
-                    </p>
+                  <CardContent className="flex items-center justify-between p-4">
+                    <div>
+                      <p className="mb-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        Not Yet Entered
+                      </p>
+                      <p className="font-display mb-0 mt-1 text-2xl font-bold text-amber tabular-nums">
+                        {stats.notEntered}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-amber-500/10 p-2.5 text-amber-500">
+                      <Clock className="h-5 w-5" />
+                    </div>
                   </CardContent>
                 </Card>
               </div>
